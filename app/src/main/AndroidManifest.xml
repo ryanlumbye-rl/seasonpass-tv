@@ -78,13 +78,6 @@
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
-            android:name=".PartyActivity"
-            android:exported="true"
-            android:screenOrientation="landscape"
-            android:theme="@style/Home"
-            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
-
-        <activity
             android:name=".SaverPreviewActivity"
             android:exported="false"
             android:screenOrientation="landscape"
