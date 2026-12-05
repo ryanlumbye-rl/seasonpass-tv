@@ -43,6 +43,7 @@ final class BuiltinStrings {
         m.put("show.noDesc", "No description yet.");
         m.put("tvhome.next", "Next episode");
         m.put("tvhome.yourApps", "Your apps");
+        m.put("tvhome.premieres", "Premiering soon");
         m.put("tvhome.discover", "Discover series");
         m.put("tvhome.play", "Play");
         m.put("tvhome.moreInfo", "More info");

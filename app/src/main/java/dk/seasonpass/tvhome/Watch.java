@@ -48,6 +48,8 @@ final class Watch {
         String title = "", sub = "";
         long dur, max;
         boolean playing;
+        /** Afspilningen er allerede spurgt om: en pause ved slutningen må ikke tælle forfra. */
+        boolean asked;
     }
 
     private static final class Done {
@@ -113,8 +115,11 @@ final class Watch {
             p += (long) (s.getPlaybackSpeed() * (SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()));
         }
         // Et nyt afsnit begynder (fx automatisk næste): det forrige gemmes som færdigt, før tælleren starter forfra.
-        if (playing && p < 60 * 1000L && t.max >= MIN_MS) bank(pkg, t);
-        if (st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_NONE) t.max = Math.max(t.max, p);
+        if (playing && p < 60 * 1000L) {
+            if (t.max >= MIN_MS) bank(pkg, t);
+            t.asked = false;   // begyndt forfra: ny afspilning
+        }
+        if (!t.asked && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_NONE) t.max = Math.max(t.max, p);
         t.playing = playing;
     }
 
@@ -124,6 +129,7 @@ final class Watch {
         String title = text(md, MediaMetadata.METADATA_KEY_DISPLAY_TITLE, MediaMetadata.METADATA_KEY_TITLE);
         String sub = text(md, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, MediaMetadata.METADATA_KEY_ALBUM);
         if (!title.equals(t.title) && t.max >= MIN_MS && !t.title.isEmpty()) bank(pkg, t);   // andet indhold: forrige er færdigt
+        if (!title.equals(t.title)) t.asked = false;
         t.title = title;
         t.sub = sub;
         long d = md.getLong(MediaMetadata.METADATA_KEY_DURATION);
@@ -151,9 +157,12 @@ final class Watch {
             d.title = t.title;
             d.sub = t.sub;
             d.dur = t.dur;
-            DONE.add(d);
+            boolean dup = false;
+            for (Done o : DONE) if (o.pkg.equals(d.pkg) && o.title.equals(d.title) && o.sub.equals(d.sub)) dup = true;
+            if (!dup) DONE.add(d);
         }
         t.max = 0;
+        t.asked = true;
     }
 
     static boolean enough(long max, long dur) {

@@ -17,6 +17,7 @@ import android.os.Looper;
 import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -323,8 +324,28 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         this.onNo = onNo;
         askBar.setVisibility(View.VISIBLE);
         askYes.requestFocus();   // ellers kan fjernbetjeningen ikke nå knapperne
+        askYes.post(this::grabAsk);
+        askYes.postDelayed(this::grabAsk, 400);   // forsiden kan nå at genopbygges og tage fokus igen
         main.removeCallbacks(askTimeout);
         main.postDelayed(askTimeout, 25 * 1000L);
+    }
+
+    private void grabAsk() {
+        if (askBar != null && askBar.getVisibility() == View.VISIBLE && !askBar.hasFocus()) askYes.requestFocus();
+    }
+
+    /** Mens spørgsmålet står, må fjernbetjeningen altid nå knapperne, også hvis fokus røg et andet sted hen. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (askBar != null && askBar.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && !askBar.hasFocus()) {
+            int k = e.getKeyCode();
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_UP
+                    || k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) {
+                askYes.requestFocus();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     private void answerAsk(boolean yes) {
@@ -350,7 +371,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     }
 
     private static String signature(JSONObject d) {
-        return String.valueOf(d.optJSONArray("next")) + d.optJSONArray("soon") + d.optJSONArray("paused") + d.optJSONArray("discover");
+        return String.valueOf(d.optJSONArray("next")) + d.optJSONArray("soon") + d.optJSONArray("premieres") + d.optJSONArray("paused") + d.optJSONArray("discover");
     }
 
     /** Home-knappen mens skærmen allerede er fremme: tilbage til toppen og Afspil, som Google TV. */
@@ -737,6 +758,8 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         if (paused != null && paused.length() > 0) content.addView(section(S.t("mode.paused"), pausedRow(paused)));
         JSONArray discover = visibleDiscover(feed.optJSONArray("discover"));
         if (discover != null && discover.length() > 0) content.addView(section(S.t("tvhome.discover"), discoverRow(discover)));
+        JSONArray premieres = feed.optJSONArray("premieres");
+        if (premieres != null && premieres.length() > 0) content.addView(section(S.t("tvhome.premieres"), cardsRow(premieres, false)));
         if (soon != null && soon.length() > 0) content.addView(section(S.t("home.soon"), cardsRow(soon, false)));
         buildDots();
         heroIndex = 0;
