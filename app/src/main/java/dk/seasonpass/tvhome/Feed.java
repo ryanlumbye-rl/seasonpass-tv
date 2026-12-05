@@ -154,6 +154,8 @@ final class Feed {
             discoverArr.put(c);
         }
         out.put("discover", discoverArr);
+        if (v2.optJSONArray("top") != null) out.put("top", v2.optJSONArray("top"));
+        if (v2.optJSONArray("wanted") != null) out.put("wanted", v2.optJSONArray("wanted"));
         return out;
     }
 

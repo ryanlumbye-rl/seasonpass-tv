@@ -371,7 +371,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     }
 
     private static String signature(JSONObject d) {
-        return String.valueOf(d.optJSONArray("next")) + d.optJSONArray("soon") + d.optJSONArray("premieres") + d.optJSONArray("paused") + d.optJSONArray("discover");
+        return String.valueOf(d.optJSONArray("next")) + d.optJSONArray("soon") + d.optJSONArray("premieres") + d.optJSONArray("paused") + d.optJSONArray("discover") + d.optJSONArray("top") + d.optJSONArray("wanted");
     }
 
     /** Home-knappen mens skærmen allerede er fremme: tilbage til toppen og Afspil, som Google TV. */
@@ -628,6 +628,8 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         String because = o.optString("because", "");
         String season = o.optString("season", ""), line = o.optString("line", "");
         boolean disc = o.optBoolean("discover");
+        boolean top = o.optBoolean("top");
+        infoPlay.setVisibility(top ? View.GONE : View.VISIBLE);
         int vis = disc ? View.VISIBLE : View.GONE;
         infoSeen.setVisibility(vis);
         infoNope.setVisibility(vis);
@@ -644,7 +646,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         infoPanel.setVisibility(View.VISIBLE);
         scroll.setVisibility(View.INVISIBLE);   // ellers skinner rækkerne og den lille tekst igennem
         scroll.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        infoPlay.requestFocus();
+        (top ? infoSeen : infoPlay).requestFocus();
     }
 
     /** "Har set den" / "Ikke for mig": ind i køen til telefonen, og kortet forsvinder med det samme. */
@@ -758,6 +760,10 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         if (paused != null && paused.length() > 0) content.addView(section(S.t("mode.paused"), pausedRow(paused)));
         JSONArray discover = visibleDiscover(feed.optJSONArray("discover"));
         if (discover != null && discover.length() > 0) content.addView(section(S.t("tvhome.discover"), discoverRow(discover)));
+        JSONArray top = feed.optJSONArray("top");
+        if (top != null && top.length() > 0) content.addView(topBlock(top));
+        JSONArray wanted = feed.optJSONArray("wanted");
+        if (wanted != null && wanted.length() > 0) content.addView(section(S.t("tvhome.wanted"), wantedRow(wanted)));
         JSONArray premieres = feed.optJSONArray("premieres");
         if (premieres != null && premieres.length() > 0) content.addView(section(S.t("tvhome.premieres"), cardsRow(premieres, false)));
         if (soon != null && soon.length() > 0) content.addView(section(S.t("home.soon"), cardsRow(soon, false)));
@@ -910,6 +916,120 @@ public class MainActivity extends Activity implements SyncServer.Listener {
             items.addView(c, sized(212, 119, 14));
         }
         return hrow(items);
+    }
+
+    /** Top 10 (feed "top"): en vælger for tjenesten og en række pr. liste. Valget huskes. */
+    private View topBlock(JSONArray groups) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        fillTop(box, groups, false);
+        return box;
+    }
+
+    private void fillTop(LinearLayout box, JSONArray groups, boolean focusPicker) {
+        box.removeAllViews();
+        String saved = Prefs.sp(this).getString("top_group", "");
+        int at = 0;
+        for (int i = 0; i < groups.length(); i++) {
+            JSONObject g = groups.optJSONObject(i);
+            if (g != null && saved.equals(g.isNull("service") ? "" : g.optString("service"))) at = i;
+        }
+        JSONObject group = groups.optJSONObject(at);
+        if (group == null) return;
+        if (groups.length() > 1) {
+            LinearLayout chips = new LinearLayout(this);
+            View focus = null;
+            for (int i = 0; i < groups.length(); i++) {
+                JSONObject g = groups.optJSONObject(i);
+                if (g == null) continue;
+                String key = g.isNull("service") ? "" : g.optString("service");
+                TextView chip = (TextView) pill(g.optString("name"), i == at);
+                chip.setOnClickListener(x -> {
+                    Prefs.sp(this).edit().putString("top_group", key).apply();
+                    fillTop(box, groups, true);
+                });
+                final boolean sel = i == at;
+                chip.setOnFocusChangeListener(chain(chip, (x, has) -> { if (has) restoreHero(); else pillState(chip, sel); }));
+                chips.addView(chip, margins(0, 0, 10, 0));
+                if (i == at) focus = chip;
+            }
+            box.addView(section(S.t("tvhome.top"), hrow(chips)));
+            if (focusPicker && focus != null) focus.post(focus::requestFocus);
+        }
+        java.util.Set<Long> hidden = Actions.hidden(this);
+        JSONArray lists = group.optJSONArray("lists");
+        for (int l = 0; lists != null && l < lists.length(); l++) {
+            JSONObject list = lists.optJSONObject(l);
+            JSONArray shows = list == null ? null : list.optJSONArray("shows");
+            if (shows == null) continue;
+            LinearLayout items = new LinearLayout(this);
+            for (int i = 0; i < shows.length(); i++) {
+                JSONObject sh = shows.optJSONObject(i);
+                if (sh == null || hidden.contains(Actions.tmdbId(sh.optString("id")))) continue;
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", sh.optString("id"));
+                    o.put("title", sh.optString("title"));
+                    o.put("service", group.optString("name") + "  ·  " + list.optString("title"));
+                    o.put("image", sh.optString("poster"));
+                    o.put("discover", true);
+                    o.put("top", true);
+                } catch (Exception ignored) { }
+                View c = posterCard(sh.optString("title"), sh.optString("poster"), String.valueOf(i + 1));
+                c.setOnClickListener(x -> showInfo(o, c));
+                items.addView(c, sized(128, 192, 14));
+            }
+            if (items.getChildCount() > 0) {
+                box.addView(section(S.t("tvhome.top10", "list", list.optString("title")), hrow(items)));
+            }
+        }
+    }
+
+    /** Vil se-listen (feed "wanted"): kun visning. */
+    private View wantedRow(JSONArray arr) {
+        LinearLayout items = new LinearLayout(this);
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            View c = posterCard(o.optString("title"), o.isNull("poster") ? "" : o.optString("poster"), null);
+            items.addView(c, sized(128, 192, 14));
+        }
+        return hrow(items);
+    }
+
+    /** Stående plakat med titel nederst og eventuelt en placering øverst til venstre. */
+    private View posterCard(String title, String poster, String rank) {
+        FrameLayout c = new FrameLayout(this);
+        c.setFocusable(true);
+        c.setDefaultFocusHighlightEnabled(false);
+        c.setBackgroundColor(SURFACE);
+        rounded(c, 10);
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        c.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x33000000, 0xE6000000}));
+        c.addView(shade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView t = text(title, 12, semibold, FG);
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(dp(9), 0, dp(9), dp(8));
+        c.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        if (rank != null) {
+            TextView r = text(rank, 13, bold, 0xFF0E0E10);
+            r.setGravity(Gravity.CENTER);
+            r.setPadding(dp(9), dp(3), dp(9), dp(3));
+            GradientDrawable rb = new GradientDrawable();
+            rb.setCornerRadius(dp(99));
+            rb.setColor(FG);
+            r.setBackground(rb);
+            FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+            rp.setMargins(dp(8), dp(8), 0, 0);
+            c.addView(r, rp);
+        }
+        loadImage(iv, poster, dp(128), null);
+        c.setOnFocusChangeListener(chain(c, (x, has) -> { if (has) restoreHero(); }));
+        return c;
     }
 
     /** Opdag serier: store kort med billede, "Fordi du ser X" og de første linjer af beskrivelsen. */

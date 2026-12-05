@@ -34,6 +34,9 @@ final class Strings {
         D.put("show.noDesc", "Ingen beskrivelse endnu.");
         D.put("tvhome.next", "Næste afsnit");
         D.put("tvhome.yourApps", "Dine apps");
+        D.put("tvhome.top", "Top 10");
+        D.put("tvhome.top10", "Top 10  ·  {list}");
+        D.put("tvhome.wanted", "Vil se");
         D.put("tvhome.premieres", "Premierer snart");
         D.put("tvhome.discover", "Opdag serier");
         D.put("tvhome.play", "Afspil");
