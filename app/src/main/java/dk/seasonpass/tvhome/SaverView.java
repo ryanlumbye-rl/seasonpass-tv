@@ -618,7 +618,7 @@ final class SaverView extends FrameLayout {
             List<MediaController> all = m.getActiveSessions(cn);
             for (MediaController c : all) {
                 PlaybackState st = c.getPlaybackState();
-                if (st == null || st.getState() != PlaybackState.STATE_PLAYING) continue;
+                if (st == null || (st.getState() != PlaybackState.STATE_PLAYING && !remoteLikelyPlaying(c, st))) continue;
                 if (c.getMetadata() == null || c.getMetadata().getString(MediaMetadata.METADATA_KEY_TITLE) == null) continue;
                 String p = c.getPackageName();
                 if (p.contains("spotify") || p.contains("tvmusic")) return c;
@@ -632,6 +632,20 @@ final class SaverView extends FrameLayout {
             android.util.Log.w("SaverView", "findPlaying: " + e);
             return null;
         }
+    }
+
+    /**
+     * Spotify på tv'et er fjernbetjening til fx en Sonos og melder tilstanden NONE, uanset om der spilles. Så regnes det
+     * for at spille, så længe nummeret efter sin længde (ellers fem minutter) endnu kan være i gang.
+     */
+    private static boolean remoteLikelyPlaying(MediaController c, PlaybackState st) {
+        if (st.getState() != PlaybackState.STATE_NONE || !c.getPackageName().contains("spotify")) return false;
+        MediaMetadata md = c.getMetadata();
+        if (md == null) return false;
+        long dur = md.getLong(MediaMetadata.METADATA_KEY_DURATION);
+        long since = android.os.SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime();
+        long left = dur > 0 ? dur - Math.max(0, st.getPosition()) : 5 * 60 * 1000L;
+        return since >= 0 && since < left + 5000;
     }
 
     private void update(MediaController c) {
@@ -679,6 +693,8 @@ final class SaverView extends FrameLayout {
         long pos = st.getPosition();
         if (st.getState() == PlaybackState.STATE_PLAYING) {
             pos += (long) ((android.os.SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime()) * st.getPlaybackSpeed());
+        } else if (remoteLikelyPlaying(c, st)) {
+            pos += android.os.SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime();
         }
         return Math.max(0f, Math.min(1f, pos / (float) dur));
     }
