@@ -94,7 +94,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     private final Runnable watchedCheck = this::checkWatched;
     private GradientDrawable avatarRing;
     private PersonDrawable avatarPerson;
-    private View infoPanel, infoPlay, infoReturn, infoSeen, infoNope;
+    private View infoPanel, infoPlay, infoReturn, infoSeen, infoNope, infoWant;
     private TextView infoHelp;
     private JSONObject infoItem;
     private TextView infoService, infoTitle, infoLine, infoOverview;
@@ -608,6 +608,9 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         infoSeen = pill(S.t("tvhome.seen"), false);
         infoSeen.setOnClickListener(x -> discoverAction(Actions.SEEN));
         infoSeen.setOnFocusChangeListener(chain(infoSeen, null));
+        infoWant = pill(S.t("tvhome.want"), false);
+        infoWant.setOnClickListener(x -> discoverAction(Actions.WANT));
+        infoWant.setOnFocusChangeListener(chain(infoWant, null));
         infoNope = pill(S.t("tvhome.nope"), false);
         infoNope.setOnClickListener(x -> discoverAction(Actions.DISMISS));
         infoNope.setOnFocusChangeListener(chain(infoNope, null));
@@ -616,6 +619,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         close.setOnFocusChangeListener(chain(close, null));
         buttons.addView(infoPlay);
         buttons.addView(infoSeen, margins(10, 0, 0, 0));
+        buttons.addView(infoWant, margins(10, 0, 0, 0));
         buttons.addView(infoNope, margins(10, 0, 0, 0));
         buttons.addView(close, margins(10, 0, 0, 0));
         col.addView(buttons, margins(0, 26, 0, 0));
@@ -644,6 +648,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         infoPlay.setVisibility(top ? View.GONE : View.VISIBLE);
         int vis = disc ? View.VISIBLE : View.GONE;
         infoSeen.setVisibility(vis);
+        infoWant.setVisibility(top ? View.VISIBLE : View.GONE);
         ((TextView) infoSeen).setText(S.t(top ? "tvhome.follow" : "tvhome.seen"));
         infoHelp.setText(S.t(top ? "tvhome.helpFollow" : "tvhome.help"));
         infoNope.setVisibility(vis);
@@ -672,11 +677,12 @@ public class MainActivity extends Activity implements SyncServer.Listener {
             return;
         }
         String title = o.optString("title");
-        Actions.add(this, kind, tmdb, title);
+        Actions.add(this, kind, tmdb, title, o.optString("image", null));
         infoReturn = dropDiscoverCard(infoReturn);
         closeInfo();
         Toast.makeText(this, Actions.SEEN.equals(kind)
                 ? S.t("tvhome.followed", "title", title)
+                : Actions.WANT.equals(kind) ? S.t("tvhome.wanted2", "title", title)
                 : S.t("tvhome.dismissed", "title", title), Toast.LENGTH_LONG).show();
     }
 

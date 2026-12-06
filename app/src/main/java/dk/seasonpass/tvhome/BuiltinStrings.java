@@ -58,8 +58,10 @@ final class BuiltinStrings {
         m.put("tvhome.markOne", "Watched {ep}");
         m.put("tvhome.markUpTo", "Watched up to and including {ep}  ·  {n} episodes");
         m.put("tvhome.marked", "{n} episodes of {show} will be marked as watched next time the phone is open");
+        m.put("tvhome.want", "Want to watch");
+        m.put("tvhome.wanted2", "{title} will be added to Want to watch next time the phone is open");
         m.put("tvhome.follow", "Follow series");
-        m.put("tvhome.helpFollow", "Follow series: you follow it in SeasonPass and get notified of new seasons.\nNot for me: the series won't be suggested again.");
+        m.put("tvhome.helpFollow", "Follow series: you follow it and get notified of new seasons.\nWant to watch: adds it to your Want to watch list.\nNot for me: the series won't be suggested again.");
         m.put("tvhome.nope", "Not for me");
         m.put("tvhome.help", "Seen it: you follow it and get notified of new seasons.\nNot for me: the series won't be suggested again.");
         m.put("tvhome.suggestion", "Suggestion");

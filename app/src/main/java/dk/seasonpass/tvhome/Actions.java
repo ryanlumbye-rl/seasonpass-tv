@@ -18,7 +18,7 @@ import java.util.UUID;
 final class Actions {
 
     private static final int MAX = 200;
-    static final String SEEN = "seen", DISMISS = "dismiss";
+    static final String SEEN = "seen", DISMISS = "dismiss", WANT = "want";
 
     private Actions() { }
 
@@ -52,7 +52,10 @@ final class Actions {
     }
 
     /** Tilføjer en handling; en ens handling for samme serie, der allerede venter, tilføjes ikke igen. */
-    static synchronized void add(Context c, String kind, long tmdbId, String title) {
+    static void add(Context c, String kind, long tmdbId, String title) { add(c, kind, tmdbId, title, null); }
+
+    /** `poster`: kun for "want" (Vil se-listen viser den); ellers null. */
+    static synchronized void add(Context c, String kind, long tmdbId, String title, String poster) {
         String profile = Profiles.active(c);
         try {
             JSONArray now = all(c);
@@ -63,12 +66,14 @@ final class Actions {
             JSONArray next = new JSONArray();
             int from = Math.max(0, now.length() - (MAX - 1));
             for (int i = from; i < now.length(); i++) next.put(now.get(i));
-            next.put(new JSONObject()
+            JSONObject act = new JSONObject()
                     .put("id", UUID.randomUUID().toString())
                     .put("kind", kind)
                     .put("tmdbId", tmdbId)
-                    .put("title", title)
-                    .put("at", System.currentTimeMillis()));
+                    .put("title", title.length() > 200 ? title.substring(0, 200) : title)
+                    .put("at", System.currentTimeMillis());
+            if (WANT.equals(kind) && poster != null && !poster.isEmpty() && poster.length() <= 500) act.put("poster", poster);
+            next.put(act);
             prefs(c).edit().putString(key(profile), next.toString()).apply();
         } catch (Exception ignored) { }
     }
