@@ -80,6 +80,24 @@ final class Console {
         if (played > 0) b.append("  ·  ").append(tx.t("tvhome.psnPlayed", "len", length(tx, played)));
         if (pct >= 0) b.append("  ·  ").append(tx.t("tvhome.psnTrophies", "pct", String.valueOf(pct)));
         if (last > 0) b.append("  ·  ").append(tx.t("tvhome.psnLast", "ago", ago(tx, last, System.currentTimeMillis())));
+        // Nyere, valgfrie felter fra telefonen (kun det, der findes): sjældneste trofæ, spillet siden, sessioner, trofæer pr. grad.
+        JSONObject rare = g.optJSONObject("rarest");
+        if (rare != null && !rare.optString("name").isEmpty() && rare.has("rate") && !rare.isNull("rate")) {
+            b.append("\n").append(tx.t("tvhome.psnRarest", "name", rare.optString("name"),
+                    "rate", String.format(tx.locale, "%.1f", rare.optDouble("rate"))));
+        }
+        StringBuilder more = new StringBuilder();
+        long first = g.optLong("firstPlayedAt");
+        int sessions = g.optInt("sessions", 0);
+        if (first > 0) more.append(tx.t("tvhome.psnSince", "date", tx.date("dMMM", first, tx.tz)));
+        if (sessions > 0) more.append(more.length() > 0 ? "  ·  " : "").append(tx.t("tvhome.psnSessions", "n", String.valueOf(sessions)));
+        JSONObject by = g.optJSONObject("byType");
+        if (by != null) {
+            more.append(more.length() > 0 ? "  ·  " : "").append(tx.t("tvhome.psnGrades",
+                    "b", String.valueOf(by.optInt("bronze")), "s", String.valueOf(by.optInt("silver")),
+                    "g", String.valueOf(by.optInt("gold")), "p", String.valueOf(by.optInt("platinum"))));
+        }
+        if (more.length() > 0) b.append("\n").append(more);
         return b.toString();
     }
 

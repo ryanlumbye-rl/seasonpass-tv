@@ -111,6 +111,10 @@ final class BuiltinStrings {
         m.put("tvhome.psnPlayed", "{len} played");
         m.put("tvhome.psnTrophies", "{pct}% trophies");
         m.put("tvhome.psnLast", "last {ago}");
+        m.put("tvhome.psnRarest", "Rarest trophy: {name}  ·  only {rate}% have it");
+        m.put("tvhome.psnSince", "Playing since {date}");
+        m.put("tvhome.psnSessions", "{n} sessions");
+        m.put("tvhome.psnGrades", "{b} bronze  ·  {s} silver  ·  {g} gold  ·  {p} platinum");
         m.put("tvhome.psnLogin", "PlayStation login");
         m.put("tvhome.gtaBanner", "in the screensaver");
         m.put("tvhome.contentGta", "GTA only");

@@ -100,6 +100,10 @@ final class Strings {
         D.put("tvhome.psnPlayed", "{len} spillet");
         D.put("tvhome.psnTrophies", "{pct} % trofæer");
         D.put("tvhome.psnLast", "sidst {ago}");
+        D.put("tvhome.psnRarest", "Sjældneste trofæ: {name}  ·  kun {rate} % har det");
+        D.put("tvhome.psnSince", "Spillet siden {date}");
+        D.put("tvhome.psnSessions", "{n} sessioner");
+        D.put("tvhome.psnGrades", "{b} bronze  ·  {s} sølv  ·  {g} guld  ·  {p} platin");
         D.put("tvhome.psnLogin", "PlayStation-login");
         D.put("tvhome.gtaBanner", "i pauseskærmen");
         D.put("tvhome.contentGta", "Kun GTA");
