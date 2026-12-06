@@ -54,6 +54,12 @@ final class BuiltinStrings {
         m.put("tvhome.apps", "Apps");
         m.put("tvhome.allApps", "All apps  ›");
         m.put("tvhome.seen", "Seen it");
+        m.put("tvhome.markTitle", "{show}: how far have you got?");
+        m.put("tvhome.markOne", "Watched {ep}");
+        m.put("tvhome.markUpTo", "Watched up to and including {ep}  ·  {n} episodes");
+        m.put("tvhome.marked", "{n} episodes of {show} will be marked as watched next time the phone is open");
+        m.put("tvhome.follow", "Follow series");
+        m.put("tvhome.helpFollow", "Follow series: you follow it in SeasonPass and get notified of new seasons.\nNot for me: the series won't be suggested again.");
         m.put("tvhome.nope", "Not for me");
         m.put("tvhome.help", "Seen it: you follow it and get notified of new seasons.\nNot for me: the series won't be suggested again.");
         m.put("tvhome.suggestion", "Suggestion");

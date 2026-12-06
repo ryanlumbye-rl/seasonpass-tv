@@ -45,6 +45,12 @@ final class Strings {
         D.put("tvhome.apps", "Apps");
         D.put("tvhome.allApps", "Alle apps  ›");
         D.put("tvhome.seen", "Har set den");
+        D.put("tvhome.markTitle", "{show}: hvor langt er du nået?");
+        D.put("tvhome.markOne", "Har set {ep}");
+        D.put("tvhome.markUpTo", "Har set til og med {ep}  ·  {n} afsnit");
+        D.put("tvhome.marked", "{n} afsnit af {show} sættes som set, næste gang telefonen er åben");
+        D.put("tvhome.follow", "Følg serien");
+        D.put("tvhome.helpFollow", "Følg serien: du følger den i SeasonPass og får besked om nye sæsoner.\nIkke for mig: serien foreslås ikke igen.");
         D.put("tvhome.nope", "Ikke for mig");
         D.put("tvhome.help", "Har set den: du følger den og får besked om nye sæsoner.\nIkke for mig: serien foreslås ikke igen.");
         D.put("tvhome.suggestion", "Forslag");

@@ -390,6 +390,18 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         toTop();
     }
 
+    /**
+     * Op/ned ind i en række med et fast indgangspunkt (Top 10, Vil se): fokus skal på rækkens første kort, eller på den
+     * valgte tjeneste, ikke på det kort, der tilfældigvis står lige under. Rækkens `tag` er indgangen.
+     */
+    private void enterRowAtStart(View old, View now) {
+        if (old == null || now == null) return;
+        android.view.ViewParent p = now.getParent();
+        if (!(p instanceof LinearLayout) || !(((View) p).getTag() instanceof View) || old.getParent() == p) return;
+        View entry = (View) ((View) p).getTag();
+        if (entry != now && entry.isAttachedToWindow() && entry.getParent() == p) entry.requestFocus();
+    }
+
     private void centerFocus(View v) {
         if (v == null || scroll == null || content == null || v == scroll) return;
         int top = 0;
@@ -481,7 +493,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Fokus holdes midt på skærmen, når man går nedad: rækken i fokus ligger ikke nederst, men i midten.
-        scroll.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, now) -> centerFocus(now));
+        scroll.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, now) -> { enterRowAtStart(oldFocus, now); centerFocus(now); });
 
         // Øverst til højre: profil og ur, som i mockuppen.
         LinearLayout top = new LinearLayout(this);
@@ -632,6 +644,8 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         infoPlay.setVisibility(top ? View.GONE : View.VISIBLE);
         int vis = disc ? View.VISIBLE : View.GONE;
         infoSeen.setVisibility(vis);
+        ((TextView) infoSeen).setText(S.t(top ? "tvhome.follow" : "tvhome.seen"));
+        infoHelp.setText(S.t(top ? "tvhome.helpFollow" : "tvhome.help"));
         infoNope.setVisibility(vis);
         infoHelp.setVisibility(vis);
         if (!because.isEmpty()) {
@@ -896,6 +910,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                     : o.optString("when") + "  ·  " + o.optString("episode");
             View c = card(o.optString("title"), sub, o.optString("image", null));
             c.setOnClickListener(x -> launch(o));
+            if (ready) c.setOnLongClickListener(x -> { episodesMenu(o); return true; });
             JSONObject hero = heroById.get(o.optString("id"));
             c.setOnFocusChangeListener(chain(c, (x, has) -> { if (has && hero != null) showHero(hero); }));
             items.addView(c, sized(212, 119, 14));
@@ -912,10 +927,41 @@ public class MainActivity extends Activity implements SyncServer.Listener {
             String sub = (n > 0 ? S.t("tvhome.toWatch", "n", n) + "  ·  " : "") + o.optString("service");
             View c = card(o.optString("title"), sub, o.optString("image", null));
             c.setOnClickListener(x -> launch(o));
+            c.setOnLongClickListener(x -> { episodesMenu(o); return true; });
             c.setOnFocusChangeListener(chain(c, (x, has) -> { if (has) restoreHero(); }));
             items.addView(c, sized(212, 119, 14));
         }
         return hrow(items);
+    }
+
+    /** Hold OK nede på en serie: vælg, hvor langt du er nået, og alle afsnit til og med det sættes som set. */
+    private void episodesMenu(JSONObject card) {
+        if (v2 == null || card == null) return;
+        String id = card.optString("id");
+        JSONObject show = null;
+        for (String k : new String[]{"shows", "paused"}) {
+            JSONArray a = v2.optJSONArray(k);
+            for (int i = 0; a != null && show == null && i < a.length(); i++) {
+                JSONObject s = a.optJSONObject(i);
+                if (s != null && id.equals(s.optString("id"))) show = s;
+            }
+        }
+        JSONArray ready = show == null ? null : show.optJSONArray("ready");
+        List<int[]> eps = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; ready != null && i < ready.length() && eps.size() < 12; i++) {
+            JSONObject e = ready.optJSONObject(i);
+            if (e == null || e.isNull("n") || e.optInt("n") < 1 || e.optInt("s") < 1) continue;   // specials kan telefonen ikke finde
+            eps.add(new int[]{e.optInt("s"), e.optInt("n")});
+            String ep = "S" + e.optInt("s") + " E" + e.optInt("n");
+            labels.add(eps.size() == 1 ? S.t("tvhome.markOne", "ep", ep) : S.t("tvhome.markUpTo", "ep", ep, "n", String.valueOf(eps.size())));
+        }
+        if (eps.isEmpty()) return;
+        String title = card.optString("title");
+        Popup.choose(this, S.t("tvhome.markTitle", "show", title), labels, -1, which -> {
+            for (int i = 0; i <= which; i++) Actions.episode(this, id, eps.get(i)[0], eps.get(i)[1]);
+            Toast.makeText(this, S.t("tvhome.marked", "n", String.valueOf(which + 1), "show", title), Toast.LENGTH_LONG).show();
+        });
     }
 
     /** Top 10 (feed "top"): en vælger for tjenesten og en række pr. liste. Valget huskes. */
@@ -953,6 +999,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                 chips.addView(chip, margins(0, 0, 10, 0));
                 if (i == at) focus = chip;
             }
+            chips.setTag(focus);
             box.addView(section(S.t("tvhome.top"), hrow(chips)));
             if (focusPicker && focus != null) focus.post(focus::requestFocus);
         }
@@ -980,6 +1027,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                 items.addView(c, sized(128, 192, 14));
             }
             if (items.getChildCount() > 0) {
+                items.setTag(items.getChildAt(0));
                 box.addView(section(S.t("tvhome.top10", "list", list.optString("title")), hrow(items)));
             }
         }
@@ -994,6 +1042,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
             View c = posterCard(o.optString("title"), o.isNull("poster") ? "" : o.optString("poster"), null);
             items.addView(c, sized(128, 192, 14));
         }
+        if (items.getChildCount() > 0) items.setTag(items.getChildAt(0));
         return hrow(items);
     }
 
