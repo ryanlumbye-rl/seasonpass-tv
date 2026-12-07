@@ -79,7 +79,7 @@ public class SettingsActivity extends Activity {
         row(home, S.t("tvhome.standalone"), S.t(Prefs.standalone(this) ? "tvhome.on" : "tvhome.off"), Prefs.standalone(this) ? 1 : 2, S.t("tvhome.subStandalone"), x -> {
             boolean on = !Prefs.standalone(this);
             Prefs.setStandalone(this, on);
-            if (on) Toast.makeText(this, S.t("tvhome.standaloneHint"), Toast.LENGTH_LONG).show();
+            if (on) Note.make(this, S.t("tvhome.standaloneHint"), Toast.LENGTH_LONG).show();
             rebuild();
         });
 
@@ -172,7 +172,7 @@ public class SettingsActivity extends Activity {
             try {
                 startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (Exception e) {
-                Toast.makeText(this, S.t("tvhome.cantOpen"), Toast.LENGTH_SHORT).show();
+                Note.make(this, S.t("tvhome.cantOpen"), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -230,7 +230,7 @@ public class SettingsActivity extends Activity {
     private void gta() {
         if (!Console.unlocked(this)) {
             Console.unlock(this);
-            Toast.makeText(this, "Spiller du GTA?", Toast.LENGTH_LONG).show();
+            Note.make(this, "Spiller du GTA?", Toast.LENGTH_LONG).show();
         }
         rebuild();
         if (gtaRow != null) gtaRow.post(() -> gtaRow.requestFocus());
@@ -301,18 +301,18 @@ public class SettingsActivity extends Activity {
         try {
             startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
-            Toast.makeText(this, "Giv adgang ved at køre install.sh igen (eller: adb shell cmd notification allow_listener " + getPackageName()
+            Note.make(this, "Giv adgang ved at køre install.sh igen (eller: adb shell cmd notification allow_listener " + getPackageName()
                     + "/" + getPackageName() + ".MediaListener)", Toast.LENGTH_LONG).show();
         }
     }
 
     private void noRight() {
-        Toast.makeText(this, "Kræver én tilladelse via adb, se INSTALL.md (install.sh giver den)", Toast.LENGTH_LONG).show();
+        Note.make(this, "Kræver én tilladelse via adb, se INSTALL.md (install.sh giver den)", Toast.LENGTH_LONG).show();
     }
 
     private void updateClicked() {
         if (!Updater.enabled()) {
-            Toast.makeText(this, S.t("tvhome.updatesOff"), Toast.LENGTH_SHORT).show();
+            Note.make(this, S.t("tvhome.updatesOff"), Toast.LENGTH_SHORT).show();
             return;
         }
         if (checking) return;
@@ -341,7 +341,7 @@ public class SettingsActivity extends Activity {
             main.post(() -> {
                 checking = false;
                 if (f != null) update = f;
-                if (m != null) Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+                if (m != null) Note.make(this, m, Toast.LENGTH_LONG).show();
                 rebuild();
             });
         }).start();

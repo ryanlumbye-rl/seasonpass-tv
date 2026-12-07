@@ -119,7 +119,7 @@ public class AppsActivity extends Activity {
             Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
             if (i == null) i = pm.getLaunchIntentForPackage(pkg);
             if (i == null) {
-                Toast.makeText(this, Strings.of(this).t("tvhome.notInstalled"), Toast.LENGTH_SHORT).show();
+                Note.make(this, Strings.of(this).t("tvhome.notInstalled"), Toast.LENGTH_SHORT).show();
                 return;
             }
             startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -139,7 +139,7 @@ public class AppsActivity extends Activity {
         tile.setOnLongClickListener(x -> {
             boolean on = HomeApps.toggle(this, pkg);
             badge.setVisibility(on ? View.VISIBLE : View.GONE);
-            Toast.makeText(this, S.t(on ? "tvhome.homeAdded" : "tvhome.homeRemoved", "app", String.valueOf(r.loadLabel(pm))), Toast.LENGTH_SHORT).show();
+            Note.make(this, S.t(on ? "tvhome.homeAdded" : "tvhome.homeRemoved", "app", String.valueOf(r.loadLabel(pm))), Toast.LENGTH_SHORT).show();
             return true;
         });
         return tile;

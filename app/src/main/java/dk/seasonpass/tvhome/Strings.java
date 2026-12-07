@@ -132,6 +132,7 @@ final class Strings {
         D.put("tvhome.versionTap", "Version {v} · tryk for at søge");
         D.put("tvhome.searching", "Søger …");
         D.put("tvhome.updateTo", "Opdatér til {v}");
+        D.put("tvhome.installHint", "Android spørger om lidt: vent til markeringen står stille, og vælg Opdater");
         D.put("tvhome.latest", "Du har den nyeste version");
         D.put("tvhome.installing", "Henter og installerer {v} …");
         D.put("tvhome.updateFail", "Kunne ikke opdatere: {e}");

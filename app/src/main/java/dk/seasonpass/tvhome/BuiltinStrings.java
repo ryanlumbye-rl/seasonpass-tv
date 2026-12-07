@@ -143,6 +143,7 @@ final class BuiltinStrings {
         m.put("tvhome.updateTo", "Update to {v}");
         m.put("tvhome.latest", "You have the latest version");
         m.put("tvhome.installing", "Downloading and installing {v} …");
+        m.put("tvhome.installHint", "Android will ask in a moment: wait until the highlight settles, then choose Update");
         m.put("tvhome.updateFail", "Couldn't update: {e}");
         m.put("tvhome.tvSettings", "TV settings");
         m.put("tvhome.cantOpen", "Couldn't open settings");

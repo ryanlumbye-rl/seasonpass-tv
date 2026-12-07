@@ -176,7 +176,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     private void pickProfile() {
         List<String> ids = Profiles.all(this);
         if (ids.size() < 2) {
-            Toast.makeText(this, S.t("tvhome.oneProfile"), Toast.LENGTH_LONG).show();
+            Note.make(this, S.t("tvhome.oneProfile"), Toast.LENGTH_LONG).show();
             return;
         }
         String now = Profiles.active(this);
@@ -241,7 +241,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     private void askUpdate() {
         String v = Prefs.sp(this).getString("update_version", "");
         Popup.ask(this, S.t("tvhome.updateAsk", "v", v), S.t("tvhome.updateNow"), S.t("tvhome.later"), () -> {
-            Toast.makeText(this, S.t("tvhome.installing", "v", v), Toast.LENGTH_LONG).show();
+            Note.make(this, S.t("tvhome.installing", "v", v) + "\n" + S.t("tvhome.installHint"), Toast.LENGTH_LONG).show();
             io.execute(() -> {
                 String msg = null;
                 try {
@@ -252,7 +252,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                     msg = S.t("tvhome.updateFail", "e", String.valueOf(e.getMessage()));
                 }
                 final String m = msg;
-                if (m != null) main.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
+                if (m != null) main.post(() -> Note.make(this, m, Toast.LENGTH_LONG).show());
             });
         });
     }
@@ -337,6 +337,8 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     /** Mens spørgsmålet står, må fjernbetjeningen altid nå knapperne, også hvis fokus røg et andet sted hen. */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN && (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN || e.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP)
+                && enterRowAtEntry(e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN : View.FOCUS_UP)) return true;
         if (askBar != null && askBar.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && !askBar.hasFocus()) {
             int k = e.getKeyCode();
             if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_UP
@@ -362,7 +364,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     public void onPairCode(String code) {
         if (code == null) {
             pairBanner.setVisibility(View.GONE);
-            Toast.makeText(this, S.t("tvhome.paired"), Toast.LENGTH_SHORT).show();
+            Note.make(this, S.t("tvhome.paired"), Toast.LENGTH_SHORT).show();
             return;
         }
         pairBanner.setText(S.t("tvhome.pairCode", "code", code));
@@ -391,15 +393,22 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     }
 
     /**
-     * Op/ned ind i en række med et fast indgangspunkt (Top 10, Vil se): fokus skal på rækkens første kort, eller på den
-     * valgte tjeneste, ikke på det kort, der tilfældigvis står lige under. Rækkens `tag` er indgangen.
+     * Op/ned ind i en række med et fast indgangspunkt (Top 10, Vil se): fokus går på rækkens første kort, eller på den
+     * valgte tjeneste, ikke på det, der tilfældigvis står lige under. Rækkens `tag` er indgangen. Afgøres, før tasten
+     * behandles, så fokus aldrig når at lande det forkerte sted.
      */
-    private void enterRowAtStart(View old, View now) {
-        if (old == null || now == null) return;
-        android.view.ViewParent p = now.getParent();
-        if (!(p instanceof LinearLayout) || !(((View) p).getTag() instanceof View) || old.getParent() == p) return;
+    private boolean enterRowAtEntry(int direction) {
+        View cur = getCurrentFocus();
+        if (cur == null || infoPanel == null || infoPanel.getVisibility() == View.VISIBLE) return false;
+        if (askBar != null && askBar.getVisibility() == View.VISIBLE) return false;
+        View next = cur.focusSearch(direction);
+        if (next == null || next == cur) return false;
+        android.view.ViewParent p = next.getParent();
+        if (!(p instanceof LinearLayout) || !(((View) p).getTag() instanceof View) || cur.getParent() == p) return false;
         View entry = (View) ((View) p).getTag();
-        if (entry != now && entry.isAttachedToWindow() && entry.getParent() == p) entry.requestFocus();
+        if (entry.getParent() != p || !entry.isAttachedToWindow()) return false;
+        entry.requestFocus();
+        return true;
     }
 
     private void centerFocus(View v) {
@@ -493,7 +502,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Fokus holdes midt på skærmen, når man går nedad: rækken i fokus ligger ikke nederst, men i midten.
-        scroll.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, now) -> { enterRowAtStart(oldFocus, now); centerFocus(now); });
+        scroll.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, now) -> centerFocus(now));
 
         // Øverst til højre: profil og ur, som i mockuppen.
         LinearLayout top = new LinearLayout(this);
@@ -540,6 +549,15 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
         tlp.setMargins(0, dp(22), dp(36), 0);
         root.addView(top, tlp);
+        // Rullet et stykke ned, glider knapperne øverst væk (de lå ellers oven på rækkerne og kunne ikke vælges); op igen, når man er ved toppen.
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            boolean hide = y > dp(90) && !top.hasFocus();
+            if (hide == (top.getTag() != null)) return;
+            top.setTag(hide ? Boolean.TRUE : null);
+            if (hide) top.animate().alpha(0f).setDuration(180).withEndAction(() -> { if (top.getTag() != null) top.setVisibility(View.INVISIBLE); }).start();
+            else { top.setVisibility(View.VISIBLE); top.animate().alpha(1f).setDuration(180).start(); }
+            topShade.animate().alpha(hide ? 0f : 1f).setDuration(180).start();
+        });
 
         // Parring med telefonen: koden står stort midt for, til telefonen har den.
         pairBanner = text("", 24, semibold, 0xFF0E0E10);
@@ -673,14 +691,14 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         JSONObject o = infoItem;
         long tmdb = o == null ? 0 : Actions.tmdbId(o.optString("id"));
         if (tmdb <= 0) {
-            Toast.makeText(this, S.t("tvhome.saveFail"), Toast.LENGTH_SHORT).show();
+            Note.make(this, S.t("tvhome.saveFail"), Toast.LENGTH_SHORT).show();
             return;
         }
         String title = o.optString("title");
         Actions.add(this, kind, tmdb, title, o.optString("image", null));
         infoReturn = dropDiscoverCard(infoReturn);
         closeInfo();
-        Toast.makeText(this, Actions.SEEN.equals(kind)
+        Note.make(this, Actions.SEEN.equals(kind)
                 ? S.t("tvhome.followed", "title", title)
                 : Actions.WANT.equals(kind) ? S.t("tvhome.wanted2", "title", title)
                 : S.t("tvhome.dismissed", "title", title), Toast.LENGTH_LONG).show();
@@ -723,7 +741,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         String profile = Profiles.active(this);
         if (shownProfile != null && !profile.equals(shownProfile) && !profile.isEmpty()) {
             List<String> ids = Profiles.all(this);
-            Toast.makeText(this, Profiles.label(this, profile, Math.max(0, ids.indexOf(profile))), Toast.LENGTH_SHORT).show();
+            Note.make(this, Profiles.label(this, profile, Math.max(0, ids.indexOf(profile))), Toast.LENGTH_SHORT).show();
         }
         shownProfile = profile;
         content.removeAllViews();
@@ -966,7 +984,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         String title = card.optString("title");
         Popup.choose(this, S.t("tvhome.markTitle", "show", title), labels, -1, which -> {
             for (int i = 0; i <= which; i++) Actions.episode(this, id, eps.get(i)[0], eps.get(i)[1]);
-            Toast.makeText(this, S.t("tvhome.marked", "n", String.valueOf(which + 1), "show", title), Toast.LENGTH_LONG).show();
+            Note.make(this, S.t("tvhome.marked", "n", String.valueOf(which + 1), "show", title), Toast.LENGTH_LONG).show();
         });
     }
 
@@ -1166,7 +1184,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         Popup.choose(this, label, java.util.Arrays.asList(choices), -1, which -> {
             if (which == 2) {
                 HomeApps.toggle(this, pkg);
-                Toast.makeText(this, S.t("tvhome.homeRemoved", "app", label), Toast.LENGTH_SHORT).show();
+                Note.make(this, S.t("tvhome.homeRemoved", "app", label), Toast.LENGTH_SHORT).show();
             } else {
                 HomeApps.move(this, pkg, which == 0 ? -1 : 1);
             }
@@ -1287,7 +1305,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         if (!app.isEmpty() && !"null".equals(app)) Watch.launched(this, o.optString("id", ""), app);
         if (Links.ok(link) && openLink(link, app)) return;   // direkte til afsnittet; ellers tjenestens app som før
         if (app.isEmpty() || "null".equals(app)) {
-            Toast.makeText(this, S.t("tvhome.unknownApp"), Toast.LENGTH_SHORT).show();
+            Note.make(this, S.t("tvhome.unknownApp"), Toast.LENGTH_SHORT).show();
             return;
         }
         launchPackage(app);
@@ -1331,7 +1349,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
         if (i == null) {
-            Toast.makeText(this, S.t("tvhome.notInstalled"), Toast.LENGTH_SHORT).show();
+            Note.make(this, S.t("tvhome.notInstalled"), Toast.LENGTH_SHORT).show();
             return;
         }
         startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
