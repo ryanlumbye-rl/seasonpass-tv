@@ -80,6 +80,11 @@ final class BuiltinStrings {
         m.put("tvhome.newVersion", "New version {v}");
         m.put("tvhome.who", "Who's watching?");
         m.put("tvhome.oneProfile", "Only one profile. Pair more phones in SeasonPass to switch.");
+        m.put("tvhome.removeProfile", "Remove a profile …");
+        m.put("tvhome.removeWho", "Remove whom?");
+        m.put("tvhome.removeAsk", "Remove {n} from the TV? The phone must be paired again to be used again.");
+        m.put("tvhome.remove", "Remove");
+        m.put("tvhome.removed", "{n} removed");
         m.put("tvhome.switchAsk", "{name} opened SeasonPass. Switch to {name}?");
         m.put("tvhome.switch", "Switch");
         m.put("tvhome.moveLeft", "Move left");

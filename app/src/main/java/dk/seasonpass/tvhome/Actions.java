@@ -114,6 +114,11 @@ final class Actions {
         } catch (Exception ignored) { }
     }
 
+    /** Profilen er fjernet fra tv'et: dens kø slettes. */
+    static synchronized void forget(Context c, String profile) {
+        prefs(c).edit().remove(key(profile)).apply();
+    }
+
     /** Tømmer køen (kun til vedligehold fra adb, se FeedProvider). */
     static synchronized void clear(Context c) {
         SharedPreferences.Editor e = prefs(c).edit();

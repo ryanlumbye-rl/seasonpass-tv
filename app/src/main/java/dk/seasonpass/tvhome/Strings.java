@@ -70,6 +70,11 @@ final class Strings {
         D.put("tvhome.dismissed", "{title} foreslås ikke igen");
         D.put("tvhome.newVersion", "Ny version {v}");
         D.put("tvhome.who", "Hvem ser?");
+        D.put("tvhome.removeProfile", "Fjern en profil …");
+        D.put("tvhome.removeWho", "Fjern hvem?");
+        D.put("tvhome.removeAsk", "Fjerne {n} fra fjernsynet? Telefonen skal parres igen, hvis den skal bruges igen.");
+        D.put("tvhome.remove", "Fjern");
+        D.put("tvhome.removed", "{n} er fjernet");
         D.put("tvhome.oneProfile", "Kun én profil. Parr flere telefoner i SeasonPass for at skifte.");
         D.put("tvhome.switchAsk", "{name} åbnede SeasonPass. Skift til {name}?");
         D.put("tvhome.switch", "Skift");

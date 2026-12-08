@@ -182,10 +182,32 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         String now = Profiles.active(this);
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < ids.size(); i++) labels.add(Profiles.label(this, ids.get(i), i));
+        labels.add(S.t("tvhome.removeProfile"));
         Popup.choose(this, S.t("tvhome.who"), labels, ids.indexOf(now), which -> {
+            if (which == ids.size()) { removeProfile(); return; }
             try { Profiles.select(this, ids.get(which)); } catch (Exception ignored) { }
             feedStamp = -1;
             reloadIfChanged();
+        });
+    }
+
+    /** Vælg en profil og bekræft, så den fjernes fra tv'et sammen med telefonens parring. */
+    private void removeProfile() {
+        List<String> ids = Profiles.all(this);
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) labels.add(Profiles.label(this, ids.get(i), i));
+        Popup.choose(this, S.t("tvhome.removeWho"), labels, -1, which -> {
+            String id = ids.get(which);
+            String label = labels.get(which);
+            Popup.ask(this, S.t("tvhome.removeAsk", "n", label), S.t("tvhome.remove"), S.t("tvhome.keep"), () -> {
+                try { Profiles.remove(this, id); } catch (Exception e) {
+                    Note.make(this, S.t("tvhome.saveFail"), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                feedStamp = -1;
+                reloadIfChanged();
+                Note.make(this, S.t("tvhome.removed", "n", label), Toast.LENGTH_SHORT).show();
+            });
         });
     }
 

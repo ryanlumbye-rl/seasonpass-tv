@@ -129,6 +129,28 @@ final class Profiles {
         copyToFeed(c, id);
     }
 
+    /**
+     * Fjerner en profil fra tv'et (0.12.11): telefonens nøgle slettes (den får 401 og skal parres igen), feeden og
+     * handlingerne slettes. Var den aktiv, tager den første af de andre over; er der ingen, slettes feed.json.
+     */
+    static synchronized void remove(Context c, String id) throws Exception {
+        SharedPreferences sp = sp(c);
+        Set<String> keep = new java.util.HashSet<>();
+        for (String t : sp.getStringSet("tokens", java.util.Collections.<String>emptySet())) if (!id(t).equals(id)) keep.add(t);
+        SharedPreferences.Editor e = sp.edit().putStringSet("tokens", keep).remove("name_" + id).remove("mute_" + id);
+        if (sp.getString("pending", "").equals(id)) e.remove("pending");
+        e.apply();
+        Actions.forget(c, id);
+        Files.deleteIfExists(file(c, id).toPath());
+        if (active(c).equals(id)) {
+            List<String> rest = all(c);
+            if (rest.isEmpty()) {
+                sp.edit().putString("active", "").apply();
+                Files.deleteIfExists(new File(FeedProvider.dir(c), "feed.json").toPath());
+            } else select(c, rest.get(0));
+        }
+    }
+
     private static void copyToFeed(Context c, String id) throws Exception {
         File dir = FeedProvider.dir(c);
         File tmp = new File(dir, "feed.json.tmp");
