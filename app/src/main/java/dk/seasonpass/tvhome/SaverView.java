@@ -52,7 +52,8 @@ final class SaverView extends FrameLayout {
     private static final Locale DA = new Locale("da", "DK");
 
     private static final class Slide {
-        String image, title, line;
+        String image, title;
+        CharSequence line;   // GTA-slidet har pokal-ikoner i teksten
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -516,7 +517,7 @@ final class SaverView extends FrameLayout {
         List<Slide> out = new ArrayList<>();
         try {
             if (only ? !Console.unlocked(getContext()) : !Console.enabled(getContext())) return out;
-            String l = Console.line(getContext(), Strings.of(getContext()));
+            CharSequence l = Console.line(getContext(), Strings.of(getContext()), Math.round(line.getTextSize() * 1.15f));
             if (l == null) return out;
             List<File> files = Console.images(getContext());
             List<String> refs = new ArrayList<>();

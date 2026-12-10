@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pokal til GTA-slidet; farves efter trofæets grad. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M7,3h10v2h4v3c0,2.2 -1.8,4 -4,4h-0.3c-0.6,1.7 -2,3 -3.7,3.4V18h3v3H8v-3h3v-2.6C9.3,15 7.9,13.7 7.3,12H7c-2.2,0 -4,-1.8 -4,-4V5h4zM5,7v1c0,1.1 0.9,2 2,2V7zM17,7v3c1.1,0 2,-0.9 2,-2V7z" />
+</vector>

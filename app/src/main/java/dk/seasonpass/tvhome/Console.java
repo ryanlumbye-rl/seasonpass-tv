@@ -1,6 +1,10 @@
 package dk.seasonpass.tvhome;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 
 import org.json.JSONObject;
 
@@ -69,36 +73,35 @@ final class Console {
         }
     }
 
-    /** "PS5  ·  8 t 10 min spillet  ·  1 % trofæer  ·  sidst i dag"; uden tal fra telefonen bare "PS5". */
-    static String line(Context c, Strings tx) {
+    /** "PS5  ·  8 t 10 min spillet  ·  sidst i dag", og under det en pokal pr. grad med antal; uden tal bare "PS5". */
+    static CharSequence line(Context c, Strings tx, int iconPx) {
         JSONObject g = stats(c);
         if (g == null) return "PS5";
-        StringBuilder b = new StringBuilder("PS5");
+        SpannableStringBuilder b = new SpannableStringBuilder("PS5");
         long played = g.optLong("playedMs");
         int pct = g.optInt("trophyPct", -1);
         long last = g.optLong("lastPlayedAt");
-        if (played > 0) b.append("  ·  ").append(tx.t("tvhome.psnPlayed", "len", length(tx, played)));
-        if (pct >= 0) b.append("  ·  ").append(tx.t("tvhome.psnTrophies", "pct", String.valueOf(pct)));
-        if (last > 0) b.append("  ·  ").append(tx.t("tvhome.psnLast", "ago", ago(tx, last, System.currentTimeMillis())));
-        // Nyere, valgfrie felter fra telefonen (kun det, der findes): sjældneste trofæ, spillet siden, sessioner, trofæer pr. grad.
-        JSONObject rare = g.optJSONObject("rarest");
-        if (rare != null && !rare.optString("name").isEmpty() && rare.has("rate") && !rare.isNull("rate")) {
-            b.append("\n").append(tx.t("tvhome.psnRarest", "name", rare.optString("name"),
-                    "rate", String.format(tx.locale, "%.1f", rare.optDouble("rate"))));
-        }
-        StringBuilder more = new StringBuilder();
-        long first = g.optLong("firstPlayedAt");
-        int sessions = g.optInt("sessions", 0);
-        if (first > 0) more.append(tx.t("tvhome.psnSince", "date", tx.date("dMMM", first, tx.tz)));
-        if (sessions > 0) more.append(more.length() > 0 ? "  ·  " : "").append(tx.t("tvhome.psnSessions", "n", String.valueOf(sessions)));
         JSONObject by = g.optJSONObject("byType");
-        if (by != null) {
-            more.append(more.length() > 0 ? "  ·  " : "").append(tx.t("tvhome.psnGrades",
-                    "b", String.valueOf(by.optInt("bronze")), "s", String.valueOf(by.optInt("silver")),
-                    "g", String.valueOf(by.optInt("gold")), "p", String.valueOf(by.optInt("platinum"))));
+        if (played > 0) b.append("  ·  ").append(tx.t("tvhome.psnPlayed", "len", length(tx, played)));
+        if (last > 0) b.append("  ·  ").append(tx.t("tvhome.psnLast", "ago", ago(tx, last, System.currentTimeMillis())));
+        if (by == null) {   // ældre telefon uden antal pr. grad: kun procenten
+            if (pct >= 0) b.append("  ·  ").append(tx.t("tvhome.psnTrophies", "pct", String.valueOf(pct)));
+            return b;
         }
-        if (more.length() > 0) b.append("\n").append(more);
-        return b.toString();
+        b.append("\n");
+        String[] grades = {"platinum", "gold", "silver", "bronze"};
+        int[] colors = {0xFF9FD3F0, 0xFFF2C14E, 0xFFC8CCD2, 0xFFCD7F4E};
+        for (int i = 0; i < grades.length; i++) {
+            Drawable cup = c.getDrawable(R.drawable.ic_trophy).mutate();
+            cup.setTint(colors[i]);
+            cup.setBounds(0, 0, iconPx, iconPx);
+            int at = b.length();
+            b.append("*");
+            b.setSpan(new ImageSpan(cup, ImageSpan.ALIGN_BOTTOM), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.append("\u00a0").append(String.valueOf(by.optInt(grades[i]))).append("     ");
+        }
+        if (pct >= 0) b.append(tx.t("tvhome.psnTrophies", "pct", String.valueOf(pct)));
+        return b;
     }
 
     static String length(Strings tx, long ms) {
