@@ -116,11 +116,8 @@ final class Feed {
         }
         soon.sort((a, b) -> Long.compare((Long) a[2], (Long) b[2]));
         JSONArray soonArr = new JSONArray();
-        JSONArray premieres = new JSONArray();   // ny serie eller sæson (afsnit 1) med dato inden for 400 dage
         for (Object[] o : soon) {
-            JSONObject ne = (JSONObject) o[1];
-            if (ne.optInt("n", 0) == 1 && (Long) o[2] - now <= 400L * 24 * 60 * 60 * 1000L) premieres.put(o[0]);
-            else soonArr.put(o[0]);
+            soonArr.put(o[0]);
             if (hero.length() < 5 && ready.isEmpty()) hero.put(heroInfo.get(((JSONObject) o[0]).optString("id")));
         }
         JSONObject out = new JSONObject();
@@ -128,7 +125,6 @@ final class Feed {
         out.put("hero", hero);
         out.put("next", next);
         out.put("soon", soonArr);
-        out.put("premieres", premieres);
         // Serier på pause (feed version 2 med "paused"): telefonen sender dem i sin egen rækkefølge.
         JSONArray pausedArr = new JSONArray();
         JSONArray p = v2.optJSONArray("paused");

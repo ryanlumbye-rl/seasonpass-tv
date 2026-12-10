@@ -395,7 +395,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     }
 
     private static String signature(JSONObject d) {
-        return String.valueOf(d.optJSONArray("next")) + d.optJSONArray("soon") + d.optJSONArray("premieres") + d.optJSONArray("paused") + d.optJSONArray("discover") + d.optJSONArray("top") + d.optJSONArray("wanted");
+        return String.valueOf(d.optJSONArray("next")) + d.optJSONArray("soon") + d.optJSONArray("paused") + d.optJSONArray("discover") + d.optJSONArray("top") + d.optJSONArray("wanted");
     }
 
     /** Home-knappen mens skærmen allerede er fremme: tilbage til toppen og Afspil, som Google TV. */
@@ -427,10 +427,20 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         if (next == null || next == cur) return false;
         android.view.ViewParent p = next.getParent();
         if (!(p instanceof LinearLayout) || !(((View) p).getTag() instanceof View) || cur.getParent() == p) return false;
+        if (p == topChips && !topKey.isEmpty() && topBox != null && topGroups != null && !inside(cur, topBox)) {
+            topKey = "";   // ned til Top 10 udefra: start på "Alle"
+            fillTop(topBox, topGroups, true);
+            return true;
+        }
         View entry = (View) ((View) p).getTag();
         if (entry.getParent() != p || !entry.isAttachedToWindow()) return false;
         entry.requestFocus();
         return true;
+    }
+
+    private static boolean inside(View v, View ancestor) {
+        for (android.view.ViewParent q = v.getParent(); q != null; q = q.getParent()) if (q == ancestor) return true;
+        return false;
     }
 
     private void centerFocus(View v) {
@@ -824,8 +834,6 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         if (top != null && top.length() > 0) content.addView(topBlock(top));
         JSONArray wanted = feed.optJSONArray("wanted");
         if (wanted != null && wanted.length() > 0) content.addView(section(S.t("tvhome.wanted"), wantedRow(wanted)));
-        JSONArray premieres = feed.optJSONArray("premieres");
-        if (premieres != null && premieres.length() > 0) content.addView(section(S.t("tvhome.premieres"), cardsRow(premieres, false)));
         if (soon != null && soon.length() > 0) content.addView(section(S.t("home.soon"), cardsRow(soon, false)));
         buildDots();
         heroIndex = 0;
@@ -1011,16 +1019,24 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     }
 
     /** Top 10 (feed "top"): en vælger for tjenesten og en række pr. liste. Valget huskes. */
+    // Top 10 starter altid på "Alle" (første gruppe), også når man kommer ned til blokken udefra; valget huskes kun, mens man er i den.
+    private String topKey = "";
+    private LinearLayout topBox, topChips;
+    private JSONArray topGroups;
+
     private View topBlock(JSONArray groups) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
+        topBox = box;
+        topGroups = groups;
+        topChips = null;
         fillTop(box, groups, false);
         return box;
     }
 
     private void fillTop(LinearLayout box, JSONArray groups, boolean focusPicker) {
         box.removeAllViews();
-        String saved = Prefs.sp(this).getString("top_group", "");
+        String saved = topKey;
         int at = 0;
         for (int i = 0; i < groups.length(); i++) {
             JSONObject g = groups.optJSONObject(i);
@@ -1037,7 +1053,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                 String key = g.isNull("service") ? "" : g.optString("service");
                 TextView chip = (TextView) pill(g.optString("name"), i == at);
                 chip.setOnClickListener(x -> {
-                    Prefs.sp(this).edit().putString("top_group", key).apply();
+                    topKey = key;
                     fillTop(box, groups, true);
                 });
                 final boolean sel = i == at;
@@ -1046,6 +1062,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                 if (i == at) focus = chip;
             }
             chips.setTag(focus);
+            topChips = chips;
             box.addView(section(S.t("tvhome.top"), hrow(chips)));
             if (focusPicker && focus != null) focus.post(focus::requestFocus);
         }
