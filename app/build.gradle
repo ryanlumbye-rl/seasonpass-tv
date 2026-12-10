@@ -18,8 +18,8 @@ android {
         applicationId 'dk.seasonpass.tvhome'
         minSdk 26
         targetSdk 34
-        versionCode 36
-        versionName '0.12.12'
+        versionCode 37
+        versionName '0.12.13'
     }
 
     signingConfigs {

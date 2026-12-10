@@ -1051,13 +1051,14 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                 JSONObject g = groups.optJSONObject(i);
                 if (g == null) continue;
                 String key = g.isNull("service") ? "" : g.optString("service");
-                TextView chip = (TextView) pill(g.optString("name"), i == at);
+                TextView chip = (TextView) pill(g.optString("name"), false);
                 chip.setOnClickListener(x -> {
                     topKey = key;
                     fillTop(box, groups, true);
                 });
                 final boolean sel = i == at;
-                chip.setOnFocusChangeListener(chain(chip, (x, has) -> { if (has) restoreHero(); else pillState(chip, sel); }));
+                chipState(chip, sel, false);
+                chip.setOnFocusChangeListener(chain(chip, (x, has) -> { chipState(chip, sel, has); if (has) restoreHero(); }));
                 chips.addView(chip, margins(0, 0, 10, 0));
                 if (i == at) focus = chip;
             }
@@ -1335,6 +1336,12 @@ public class MainActivity extends Activity implements SyncServer.Listener {
     private void pillState(TextView p, boolean on) {
         ((GradientDrawable) p.getBackground()).setColor(on ? FG : 0x40F2F1EC);
         p.setTextColor(on ? 0xFF0E0E10 : FG);
+    }
+
+    /** Tjenesteknapperne i Top 10: kun fokus er fyldt hvid; den valgte har bare en hvid kant, så den ikke ligner fokus. */
+    private void chipState(TextView p, boolean selected, boolean focused) {
+        pillState(p, focused);
+        ((GradientDrawable) p.getBackground()).setStroke(selected && !focused ? dp(2) : 0, FG);
     }
 
     private void launch(JSONObject o) {
