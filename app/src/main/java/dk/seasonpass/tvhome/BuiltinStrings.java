@@ -149,6 +149,15 @@ final class BuiltinStrings {
         m.put("tvhome.latest", "You have the latest version");
         m.put("tvhome.installing", "Downloading and installing {v} …");
         m.put("tvhome.installHint", "Android will ask in a moment: wait until the highlight settles, then choose Update");
+        m.put("tvhome.cloud", "Connect over the internet");
+        m.put("tvhome.cloudNone", "Not connected");
+        m.put("tvhome.cloudN", "{n} connected");
+        m.put("tvhome.cloudCode", "Code {code}");
+        m.put("tvhome.subCloud", "So the TV gets new episodes even when the phone is away from home");
+        m.put("tvhome.subCloudCode", "Enter the code in SeasonPass on your phone: Settings → TV → TV over the internet");
+        m.put("tvhome.cloudWho", "Which profile is this?");
+        m.put("tvhome.cloudNew", "New profile");
+        m.put("tvhome.cloudFail", "Could not reach the internet");
         m.put("tvhome.updateFail", "Couldn't update: {e}");
         m.put("tvhome.tvSettings", "TV settings");
         m.put("tvhome.cantOpen", "Couldn't open settings");

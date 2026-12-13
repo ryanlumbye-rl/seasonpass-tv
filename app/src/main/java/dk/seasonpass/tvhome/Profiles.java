@@ -58,9 +58,10 @@ final class Profiles {
     static List<String> all(Context c) {
         List<String> out = new ArrayList<>();
         Set<String> tokens = sp(c).getStringSet("tokens", java.util.Collections.<String>emptySet());
-        List<String> ids = new ArrayList<>();
-        for (String t : tokens) ids.add(id(t));
-        java.util.Collections.sort(ids);
+        java.util.TreeSet<String> sorted = new java.util.TreeSet<>();
+        for (String t : tokens) sorted.add(id(t));
+        sorted.addAll(Cloud.profiles(c));
+        List<String> ids = new ArrayList<>(sorted);
         for (String i : ids) if (file(c, i).isFile()) out.add(i);
         return out;
     }
@@ -78,9 +79,9 @@ final class Profiles {
      * En parret telefon har sendt sin feed (allerede gemt som profilens fil). Returnerer true, hvis feed.json
      * skal opdateres, fordi profilen nu er den aktive.
      */
-    static synchronized boolean onFeed(Context c, String id, String name) throws Exception {
+    static synchronized boolean onFeed(Context c, String id, String name, long stamp) throws Exception {
         SharedPreferences.Editor e = sp(c).edit();
-        e.putString("name_" + id, name);
+        e.putString("name_" + id, name).putLong("fed_" + id, stamp);
         String now = active(c);
         boolean take;
         if (now.isEmpty()) {
@@ -103,6 +104,15 @@ final class Profiles {
         e.apply();
         if (take) copyToFeed(c, id);
         return take;
+    }
+
+    /** Hvornår profilens feed sidst blev gemt (fjernsynets ur for Wi-Fi, skyens for nettet). */
+    static long fedAt(Context c, String id) { return sp(c).getLong("fed_" + id, 0); }
+
+    /** Hører profilen også til en Wi-Fi-parring (eller en anden over nettet)? */
+    static boolean hasOtherSource(Context c, String id) {
+        for (String t : sp(c).getStringSet("tokens", java.util.Collections.<String>emptySet())) if (id(t).equals(id)) return true;
+        return Cloud.profiles(c).contains(id);
     }
 
     /** Længe nok til at nå tilbage til forsiden, men ikke så længe, at en gammel forespørgsel dukker op. */
@@ -137,9 +147,10 @@ final class Profiles {
         SharedPreferences sp = sp(c);
         Set<String> keep = new java.util.HashSet<>();
         for (String t : sp.getStringSet("tokens", java.util.Collections.<String>emptySet())) if (!id(t).equals(id)) keep.add(t);
-        SharedPreferences.Editor e = sp.edit().putStringSet("tokens", keep).remove("name_" + id).remove("mute_" + id);
+        SharedPreferences.Editor e = sp.edit().putStringSet("tokens", keep).remove("name_" + id).remove("mute_" + id).remove("fed_" + id);
         if (sp.getString("pending", "").equals(id)) e.remove("pending");
         e.apply();
+        Cloud.forget(c, id);
         Actions.forget(c, id);
         Files.deleteIfExists(file(c, id).toPath());
         if (active(c).equals(id)) {

@@ -167,6 +167,12 @@ public class SettingsActivity extends Activity {
         }
 
         LinearLayout system = section(S.t("tvhome.sectionSystem"));
+        if (!Prefs.standalone(this)) {
+            String code = Cloud.pendingCode(this);
+            int n = Cloud.count(this);
+            row(system, S.t("tvhome.cloud"), !code.isEmpty() ? S.t("tvhome.cloudCode", "code", code) : n > 0 ? S.t("tvhome.cloudN", "n", n) : S.t("tvhome.cloudNone"),
+                n > 0 && code.isEmpty() ? 1 : 0, S.t(code.isEmpty() ? "tvhome.subCloud" : "tvhome.subCloudCode"), x -> cloudClicked());
+        }
         row(system, S.t("tvhome.update"), updateState(), update != null ? 1 : 0, null, x -> updateClicked());
         row(system, S.t("tvhome.tvSettings"), ARROW.trim(), 0, null, x -> {
             try {
@@ -256,6 +262,25 @@ public class SettingsActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(l), dp(t), dp(r), dp(b));
         return lp;
+    }
+
+    /** "Tilslut via nettet": vælg, om parringen skal være en ny profil eller høre til en eksisterende; vis så koden. */
+    private void cloudClicked() {
+        if (!Cloud.pendingCode(this).isEmpty()) { rebuild(); return; }
+        List<String> ids = Profiles.all(this);
+        if (ids.isEmpty()) { startCloud(""); return; }
+        List<String> names = new java.util.ArrayList<>();
+        names.add(S.t("tvhome.cloudNew"));
+        for (int i = 0; i < ids.size(); i++) names.add(Profiles.label(this, ids.get(i), i));
+        choose(S.t("tvhome.cloudWho"), names, -1, which -> startCloud(which == 0 ? "" : ids.get(which - 1)));
+    }
+
+    private void startCloud(String link) {
+        Cloud.pair(this, link, ok -> {
+            if (isDestroyed()) return;
+            if (!ok) Note.make(this, S.t("tvhome.cloudFail"), Toast.LENGTH_LONG).show();
+            rebuild();
+        });
     }
 
     private void rebuild() {

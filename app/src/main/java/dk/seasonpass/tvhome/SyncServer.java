@@ -68,6 +68,7 @@ final class SyncServer {
 
     static synchronized void start(Context c) {
         if (instance != null || Prefs.standalone(c)) return;
+        Cloud.start(c);
         instance = new SyncServer(c);
         Thread t = new Thread(instance::loop, "seasonpass-sync");
         t.setDaemon(true);
@@ -129,10 +130,9 @@ final class SyncServer {
                 if (!auth.startsWith("Bearer ") || !tokens().contains(auth.substring(7))) { reply(sock, 401, "{}"); return; }
                 JSONObject feed = new JSONObject(text);
                 if (feed.optInt("version") != 2) { reply(sock, 400, "{}"); return; }
-                boolean active = write(feed, Profiles.id(auth.substring(7)));
+                boolean active = write(app, feed, Profiles.id(auth.substring(7)), System.currentTimeMillis());
                 reply(sock, 200, "{\"ok\":true}");
-                if (active) main.post(() -> { if (listener != null) listener.onFeed(); });
-                else if (!Profiles.pending(app).isEmpty()) main.post(() -> { if (listener != null) listener.onProfileRequest(); });
+                changed(app, active);
             } else if (method.equals("GET") && path.equals("/actions")) {
                 if (!authorized(auth)) { reply(sock, 401, "{}"); return; }
                 reply(sock, 200, new JSONObject().put("actions", Actions.all(app, Profiles.id(auth.substring(7)))).toString());
@@ -193,13 +193,13 @@ final class SyncServer {
      * Gemmer telefonens feed som dens profils fil, og som feed.json, hvis profilen er (eller nu bliver) den aktive.
      * Rydder billeder, ingen profil længere bruger. Returnerer true, hvis skærmen skal genindlæse.
      */
-    private boolean write(JSONObject feed, String profile) throws Exception {
+    static boolean write(Context app, JSONObject feed, String profile, long stamp) throws Exception {
         File dir = FeedProvider.dir(app);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("ingen feed-mappe");
         File tmp = new File(dir, "profile-" + profile + ".json.tmp");
         try (OutputStream o = new FileOutputStream(tmp)) { o.write(feed.toString().getBytes(StandardCharsets.UTF_8)); }
         if (!tmp.renameTo(Profiles.file(app, profile))) throw new IllegalStateException("kunne ikke gemme feed");
-        boolean active = Profiles.onFeed(app, profile, feed.isNull("name") ? "" : feed.optString("name", "").trim());
+        boolean active = Profiles.onFeed(app, profile, feed.isNull("name") ? "" : feed.optString("name", "").trim(), stamp);
         Set<String> keep = new HashSet<>();
         for (String id : Profiles.all(app)) {
             try {
@@ -209,6 +209,20 @@ final class SyncServer {
         File[] imgs = new File(dir, "img").listFiles();
         if (imgs != null) for (File f : imgs) if (!keep.contains(f.getName())) f.delete();
         return active;
+    }
+
+    /** En ny feed er gemt (fra Wi-Fi eller nettet): få skærmen til at genindlæse, eller spørg om profilskift. */
+    static void changed(Context app, boolean active) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (listener == null) return;
+            if (active) listener.onFeed();
+            else if (!Profiles.pending(app).isEmpty()) listener.onProfileRequest();
+        });
+    }
+
+    /** En parring over nettet er gennemført. */
+    static void paired() {
+        new Handler(Looper.getMainLooper()).post(() -> { if (listener != null) listener.onPairCode(null); });
     }
 
     private static void keepImages(JSONObject feed, Set<String> keep) throws Exception {

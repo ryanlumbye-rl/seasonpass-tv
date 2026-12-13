@@ -138,6 +138,15 @@ final class Strings {
         D.put("tvhome.searching", "Søger …");
         D.put("tvhome.updateTo", "Opdatér til {v}");
         D.put("tvhome.installHint", "Android spørger om lidt: vent til markeringen står stille, og vælg Opdater");
+        D.put("tvhome.cloud", "Tilslut via nettet");
+        D.put("tvhome.cloudNone", "Ikke tilsluttet");
+        D.put("tvhome.cloudN", "{n} tilsluttet");
+        D.put("tvhome.cloudCode", "Kode {code}");
+        D.put("tvhome.subCloud", "Så fjernsynet får nye afsnit, også når telefonen er væk hjemmefra");
+        D.put("tvhome.subCloudCode", "Skriv koden i SeasonPass på telefonen: Indstillinger → Tv → Tv via nettet");
+        D.put("tvhome.cloudWho", "Hvilken profil er det?");
+        D.put("tvhome.cloudNew", "Ny profil");
+        D.put("tvhome.cloudFail", "Kunne ikke nå nettet");
         D.put("tvhome.latest", "Du har den nyeste version");
         D.put("tvhome.installing", "Henter og installerer {v} …");
         D.put("tvhome.updateFail", "Kunne ikke opdatere: {e}");

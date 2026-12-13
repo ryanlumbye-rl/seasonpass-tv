@@ -75,6 +75,7 @@ final class Actions {
             if (WANT.equals(kind) && poster != null && !poster.isEmpty() && poster.length() <= 500) act.put("poster", poster);
             next.put(act);
             prefs(c).edit().putString(key(profile), next.toString()).apply();
+            Cloud.kick(c);
         } catch (Exception ignored) { }
     }
 
@@ -100,6 +101,7 @@ final class Actions {
                     .put("n", number)
                     .put("at", System.currentTimeMillis()));
             prefs(c).edit().putString(key(profile), next.toString()).apply();
+            Cloud.kick(c);
         } catch (Exception ignored) { }
     }
 
