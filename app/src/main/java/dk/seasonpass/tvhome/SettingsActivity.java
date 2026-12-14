@@ -52,6 +52,35 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         build(focusedRowIndex());
+        cloudSeen = cloudState();
+        Cloud.kick(this);
+        main.postDelayed(cloudWatch, 3000);
+    }
+
+    @Override
+    protected void onPause() {
+        main.removeCallbacks(cloudWatch);
+        super.onPause();
+    }
+
+    private String cloudSeen = "";
+    private String cloudState() { return Cloud.pendingCode(this) + "|" + Cloud.count(this) + "|" + Cloud.lastUpdate(this) / 60000; }
+
+    /** Mens indstillingerne er åbne, følger "Tilslut via nettet" med (kode, parring, sidst opdateret). */
+    private final Runnable cloudWatch = new Runnable() {
+        @Override public void run() {
+            String now = cloudState();
+            if (!now.equals(cloudSeen)) { cloudSeen = now; rebuild(); }
+            main.postDelayed(this, 3000);
+        }
+    };
+
+    private String ago(long ms) {
+        long m = Math.max(0, (System.currentTimeMillis() - ms) / 60000);
+        if (m < 1) return S.t("tvhome.agoNow");
+        if (m < 60) return S.t("tvhome.agoMin", "n", m);
+        if (m < 60 * 24) return S.t("tvhome.agoHour", "n", m / 60);
+        return S.t("tvhome.agoDay", "n", m / (60 * 24));
     }
 
     private void build(Integer focusIndex) {
@@ -171,7 +200,8 @@ public class SettingsActivity extends Activity {
             String code = Cloud.pendingCode(this);
             int n = Cloud.count(this);
             row(system, S.t("tvhome.cloud"), !code.isEmpty() ? S.t("tvhome.cloudCode", "code", code) : n > 0 ? S.t("tvhome.cloudN", "n", n) : S.t("tvhome.cloudNone"),
-                n > 0 && code.isEmpty() ? 1 : 0, S.t(code.isEmpty() ? "tvhome.subCloud" : "tvhome.subCloudCode"), x -> cloudClicked());
+                n > 0 && code.isEmpty() ? 1 : 0, !code.isEmpty() ? S.t("tvhome.subCloudCode") : n > 0 && Cloud.lastUpdate(this) > 0
+                    ? S.t("tvhome.cloudLast", "t", ago(Cloud.lastUpdate(this))) : S.t("tvhome.subCloud"), x -> cloudClicked());
         }
         row(system, S.t("tvhome.update"), updateState(), update != null ? 1 : 0, null, x -> updateClicked());
         row(system, S.t("tvhome.tvSettings"), ARROW.trim(), 0, null, x -> {

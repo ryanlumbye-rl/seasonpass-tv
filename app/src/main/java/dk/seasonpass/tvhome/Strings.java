@@ -147,6 +147,11 @@ final class Strings {
         D.put("tvhome.cloudWho", "Hvilken profil er det?");
         D.put("tvhome.cloudNew", "Ny profil");
         D.put("tvhome.cloudFail", "Kunne ikke nå nettet");
+        D.put("tvhome.cloudLast", "Sidst opdateret {t}");
+        D.put("tvhome.agoNow", "lige nu");
+        D.put("tvhome.agoMin", "for {n} min. siden");
+        D.put("tvhome.agoHour", "for {n} t. siden");
+        D.put("tvhome.agoDay", "for {n} d. siden");
         D.put("tvhome.latest", "Du har den nyeste version");
         D.put("tvhome.installing", "Henter og installerer {v} …");
         D.put("tvhome.updateFail", "Kunne ikke opdatere: {e}");

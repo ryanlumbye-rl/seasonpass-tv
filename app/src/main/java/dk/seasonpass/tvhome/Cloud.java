@@ -63,6 +63,13 @@ final class Cloud {
         return out;
     }
 
+    /** Hvornår skyens feed sidst blev lagt af telefonen (nyeste af parringerne); 0, hvis ingen endnu. */
+    static long lastUpdate(Context c) {
+        long best = 0;
+        for (String t : tokens(c)) best = Math.max(best, sp(c).getLong("last_" + Profiles.id(t), 0));
+        return best;
+    }
+
     static int count(Context c) { return tokens(c).size(); }
 
     /** Koden, en parring venter på, eller tom. */
@@ -90,20 +97,56 @@ final class Cloud {
         new Thread(() -> {
             boolean ok = false;
             try {
-                JSONObject r = new JSONObject(rpc(app, "tv_register", new JSONObject()));
-                String token = r.getString("token"), h = Profiles.id(token);
-                Set<String> all = tokens(app);
-                all.add(token);
-                SharedPreferences.Editor e = sp(app).edit().putStringSet("tokens", all)
-                        .putString("code_" + h, r.getString("code")).putLong("until_" + h, time(r.optString("expires")));
-                if (link != null && !link.isEmpty()) e.putString("link_" + h, link);
-                e.apply();
+                synchronized (Cloud.class) { register(app, link); }
                 ok = true;
                 kick(app);
             } catch (Exception ignored) { }
             boolean result = ok;
             main.post(() -> done.accept(result));
         }, "seasonpass-cloud-pair").start();
+    }
+
+    /** tv_register: gemmer nøglen og koden og knytter dem til profilen `link` (tom: egen profil). */
+    private static JSONObject register(Context app, String link) throws Exception {
+        JSONObject r = new JSONObject(rpc(app, "tv_register", new JSONObject()));
+        String token = r.getString("token"), h = Profiles.id(token);
+        Set<String> all = tokens(app);
+        all.add(token);
+        SharedPreferences.Editor e = sp(app).edit().putStringSet("tokens", all)
+                .putString("code_" + h, r.getString("code")).putLong("until_" + h, time(r.optString("expires")));
+        if (link != null && !link.isEmpty()) e.putString("link_" + h, link);
+        e.apply();
+        return new JSONObject().put("paired", false).put("code", r.getString("code")).put("expires", r.optString("expires"));
+    }
+
+    /**
+     * Til telefonen, som allerede er parret over Wi-Fi (POST /cloud/code): fjernsynets kode til postkassen for netop den
+     * profil, så telefonen selv kan parre uden, at nogen skriver noget. {"paired":true}, hvis profilen allerede er tilsluttet.
+     */
+    static synchronized JSONObject codeFor(Context c, String profile) throws Exception {
+        Context app = c.getApplicationContext();
+        SharedPreferences p = sp(app);
+        for (String t : tokens(app)) {
+            if (!profileOf(app, t).equals(profile)) continue;
+            String h = Profiles.id(t);
+            if (!p.contains("code_" + h)) return new JSONObject().put("paired", true);   // allerede parret
+            long until = p.getLong("until_" + h, 0);
+            if (until > System.currentTimeMillis()) {
+                return new JSONObject().put("paired", false).put("code", p.getString("code_" + h, ""))
+                        .put("expires", java.time.Instant.ofEpochMilli(until).toString());
+            }
+            String txt = rpc(app, "tv_new_code", new JSONObject().put("p_token", t)).trim();
+            if (!txt.equals("null") && !txt.isEmpty()) {
+                JSONObject n = new JSONObject(txt);
+                p.edit().putString("code_" + h, n.getString("code")).putLong("until_" + h, time(n.optString("expires"))).apply();
+                kick(app);
+                return new JSONObject().put("paired", false).put("code", n.getString("code")).put("expires", n.optString("expires"));
+            }
+            dropToken(app, t);   // postkassen findes ikke mere: lav en ny nedenfor
+        }
+        JSONObject out = register(app, profile);
+        kick(app);
+        return out;
     }
 
     /** Profilen er fjernet på fjernsynet: dens nøgler glemmes (postkassen ryddes, når telefonen fjerner fjernsynet). */
@@ -116,7 +159,7 @@ final class Cloud {
         Set<String> all = tokens(c);
         all.remove(token);
         sp(c).edit().putStringSet("tokens", all).remove("link_" + h).remove("code_" + h).remove("until_" + h)
-                .remove("sent_" + h).remove("announced_" + h).apply();
+                .remove("last_" + h).remove("sent_" + h).remove("announced_" + h).apply();
     }
 
     // ----- Henter -----------------------------------------------------------------------------------------------
@@ -178,6 +221,7 @@ final class Cloud {
 
         JSONObject feed = r.optJSONObject("feed");
         long at = r.isNull("at") ? 0 : time(r.optString("at"));
+        if (at > 0) p.edit().putLong("last_" + h, at).apply();
         if (feed != null && feed.optInt("version") == 2 && at > Profiles.fedAt(c, profile)) {
             boolean active = SyncServer.write(c, feed, profile, at);
             SyncServer.changed(c, active);

@@ -158,6 +158,11 @@ final class BuiltinStrings {
         m.put("tvhome.cloudWho", "Which profile is this?");
         m.put("tvhome.cloudNew", "New profile");
         m.put("tvhome.cloudFail", "Could not reach the internet");
+        m.put("tvhome.cloudLast", "Last updated {t}");
+        m.put("tvhome.agoNow", "just now");
+        m.put("tvhome.agoMin", "{n} min ago");
+        m.put("tvhome.agoHour", "{n} h ago");
+        m.put("tvhome.agoDay", "{n} d ago");
         m.put("tvhome.updateFail", "Couldn't update: {e}");
         m.put("tvhome.tvSettings", "TV settings");
         m.put("tvhome.cantOpen", "Couldn't open settings");

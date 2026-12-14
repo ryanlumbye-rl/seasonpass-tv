@@ -34,6 +34,7 @@ import java.util.concurrent.Executors;
  *   POST /feed         Authorization: Bearer <nøgle>      feed version 2, se Feed
  *   GET  /actions      Authorization: Bearer <nøgle>      {"actions":[…]}: Har set den / Ikke for mig, se Actions
  *   POST /actions/ack  {"ids":["…"]}                       telefonen har udført dem; de fjernes fra køen
+ *   POST /cloud/code   Authorization: Bearer <nøgle>      {"paired":false,"code":"ABC234","expires":"…"} | {"paired":true}
  *
  * Kun en parret telefon kan skrive. Koden gælder i to minutter og fem forsøg. Serveren kører i den
  * proces, PowerOnService holder i live, så den svarer også mens Netflix er fremme.
@@ -119,7 +120,7 @@ final class SyncServer {
             String text = new String(body, StandardCharsets.UTF_8);
 
             if (method.equals("GET") && path.equals("/hello")) {
-                reply(sock, 200, "{\"app\":\"seasonpass-tv\",\"version\":1}");
+                reply(sock, 200, "{\"app\":\"seasonpass-tv\",\"version\":1,\"cloud\":true}");
             } else if (method.equals("POST") && path.equals("/pair/start")) {
                 startPairing();
                 reply(sock, 200, "{\"ok\":true}");
@@ -143,6 +144,16 @@ final class SyncServer {
                 for (int i = 0; ids != null && i < ids.length(); i++) done.add(ids.optString(i));
                 Actions.ack(app, Profiles.id(auth.substring(7)), done);
                 reply(sock, 200, "{\"ok\":true}");
+            } else if (method.equals("POST") && path.equals("/cloud/code")) {
+                if (!authorized(auth)) { reply(sock, 401, "{}"); return; }
+                JSONObject out;
+                try {
+                    out = Cloud.codeFor(app, Profiles.id(auth.substring(7)));
+                } catch (Exception e) {
+                    reply(sock, 502, "{\"error\":\"offline\"}");   // fjernsynet kan ikke nå nettet
+                    return;
+                }
+                reply(sock, 200, out.toString());
             } else {
                 reply(sock, 404, "{}");
             }
