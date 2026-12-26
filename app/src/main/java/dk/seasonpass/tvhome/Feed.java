@@ -51,8 +51,26 @@ final class Feed {
     static final Locale DA = new Locale("da", "DK");
     private static final long DAY = 86400000L;
 
-    /** Version 2 → version 1-formen (hero, next, soon), regnet ud for tidspunktet `now`. */
+    /**
+     * Som derive(v2, now), men afsnit, der er sat som set på fjernsynet og venter på telefonen (kø-handlingen "episodeSeen"), er
+     * allerede væk: svaret på "Så du hele ...?" skal virke med det samme, ikke først når telefonen har sendt en ny feed.
+     */
+    static JSONObject derive(android.content.Context c, JSONObject v2, long now) throws Exception {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        JSONArray queue = Actions.all(c);
+        for (int i = 0; i < queue.length(); i++) {
+            JSONObject a = queue.optJSONObject(i);
+            if (a != null && "episodeSeen".equals(a.optString("kind"))) seen.add(a.optString("show") + "|" + a.optInt("s") + "|" + a.optInt("n"));
+        }
+        return derive(v2, now, seen);
+    }
+
     static JSONObject derive(JSONObject v2, long now) throws Exception {
+        return derive(v2, now, java.util.Collections.<String>emptySet());
+    }
+
+    /** Version 2 → version 1-formen (hero, next, soon), regnet ud for tidspunktet `now`. */
+    private static JSONObject derive(JSONObject v2, long now, java.util.Set<String> seen) throws Exception {
         Strings tx = new Strings(v2);   // telefonens sprog (dansk, hvis den ikke sender et)
         JSONArray shows = v2.optJSONArray("shows");
         List<JSONObject[]> ready = new ArrayList<>();   // {show, første klare afsnit}
@@ -63,11 +81,12 @@ final class Feed {
             JSONObject s = shows.getJSONObject(i);
             List<JSONObject> have = new ArrayList<>();
             JSONArray r = s.optJSONArray("ready");
-            for (int k = 0; r != null && k < r.length(); k++) have.add(r.getJSONObject(k));
+            for (int k = 0; r != null && k < r.length(); k++) if (!isSeen(seen, s, r.getJSONObject(k))) have.add(r.getJSONObject(k));
             JSONObject nextUp = null;
             JSONArray u = s.optJSONArray("upcoming");
             for (int k = 0; u != null && k < u.length(); k++) {
                 JSONObject e = u.getJSONObject(k);
+                if (isSeen(seen, s, e)) continue;
                 if (e.optLong("ms") <= now) have.add(e);        // udkommet siden telefonen sendte
                 else if (nextUp == null) nextUp = e;
             }
@@ -153,6 +172,10 @@ final class Feed {
         if (v2.optJSONArray("top") != null) out.put("top", v2.optJSONArray("top"));
         if (v2.optJSONArray("wanted") != null) out.put("wanted", v2.optJSONArray("wanted"));
         return out;
+    }
+
+    private static boolean isSeen(java.util.Set<String> seen, JSONObject show, JSONObject e) {
+        return !seen.isEmpty() && !e.isNull("n") && seen.contains(show.optString("id") + "|" + e.optInt("s") + "|" + e.optInt("n"));
     }
 
     /** Afsnittets link (telefonens felt "link"), hvis det er en gyldig adresse på en kendt tjeneste (Links.ok); ellers intet. */

@@ -104,7 +104,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         @Override public void run() {
             if (v2 != null) {
                 try {
-                    if (!signature(Feed.derive(v2, System.currentTimeMillis())).equals(shownSignature)) {
+                    if (!signature(Feed.derive(MainActivity.this, v2, System.currentTimeMillis())).equals(shownSignature)) {
                         feedStamp = -1;
                         reloadIfChanged();
                     }
@@ -379,6 +379,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         onYes = null;
         onNo = null;
         if (r != null) r.run();
+        if (yes) { feedStamp = -1; reloadIfChanged(); }   // et afsnit sat som set forsvinder med det samme (Feed.derive)
     }
 
     /** Parring: vis koden stort, til telefonen har den (null skjuler den). */
@@ -787,7 +788,7 @@ public class MainActivity extends Activity implements SyncServer.Listener {
                 v2 = feed;
                 Prefs.setName(this, feed.isNull("name") ? "" : feed.optString("name", "").trim());
                 showName();
-                feed = Feed.derive(v2, System.currentTimeMillis());
+                feed = Feed.derive(this, v2, System.currentTimeMillis());
             }
             shownSignature = signature(feed);
         } catch (Exception ignored) {
@@ -1014,6 +1015,8 @@ public class MainActivity extends Activity implements SyncServer.Listener {
         String title = card.optString("title");
         Popup.choose(this, S.t("tvhome.markTitle", "show", title), labels, -1, which -> {
             for (int i = 0; i <= which; i++) Actions.episode(this, id, eps.get(i)[0], eps.get(i)[1]);
+            feedStamp = -1;
+            reloadIfChanged();
             Note.make(this, S.t("tvhome.marked", "n", String.valueOf(which + 1), "show", title), Toast.LENGTH_LONG).show();
         });
     }

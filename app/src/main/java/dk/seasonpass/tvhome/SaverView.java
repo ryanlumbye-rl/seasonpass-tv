@@ -481,7 +481,7 @@ final class SaverView extends FrameLayout {
         try {
             File f = new File(FeedProvider.dir(getContext()), "feed.json");
             JSONObject feed = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
-            if (feed.optInt("version") == 2) feed = Feed.derive(feed, System.currentTimeMillis());
+            if (feed.optInt("version") == 2) feed = Feed.derive(getContext(), feed, System.currentTimeMillis());
             List<Slide> next = slides(feed.optJSONArray("next"), 'n');
             List<Slide> soon = slides(feed.optJSONArray("soon"), 's');
             List<Slide> disc = slides(feed.optJSONArray("discover"), 'd');
